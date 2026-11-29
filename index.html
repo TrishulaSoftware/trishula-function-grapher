@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trishula Math Lab — App 01: Dynamic Function Grapher & Oscilloscope</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #111827;
+      --border: #1f2937;
+      --accent: #00f0ff;
+      --accent-dim: rgba(0, 240, 255, 0.15);
+      --tangent: #ff007f;
+      --sec-curve: #39ff14;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --grid: rgba(255, 255, 255, 0.07);
+      --axis: rgba(255, 255, 255, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", monospace;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .brand span {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+    }
+    .main-container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 58px);
+      position: relative;
+    }
+    .sidebar {
+      width: 380px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      z-index: 5;
+    }
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      background: #060911;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .card {
+      background: #161f30;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .input-badge {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 44px;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: #0b0f19;
+      border: 1px solid #2d3748;
+      border-radius: 6px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 8px 10px;
+      outline: none;
+      transition: border 0.15s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-dim);
+    }
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .slider-header span.val {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      background: #1f2937;
+      border: 1px solid #374151;
+      color: #d1d5db;
+      font-size: 0.72rem;
+      padding: 5px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .hud {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .hud-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .hud-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .btn {
+      background: var(--accent);
+      color: #0b0f19;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn.active {
+      background: #ff007f;
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #1f2937;
+      color: #f3f4f6;
+      border: 1px solid #374151;
+    }
+    .btn-secondary:hover {
+      background: #374151;
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      font-size: 0.75rem;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>APP 01</span>
+      TRISHULA MATH LAB // FUNCTION & SIGNAL PLOTTER
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <button id="btnSound" class="btn btn-secondary">🔊 Audio Synth (Off)</button>
+      <button id="btnResetView" class="btn btn-secondary">🎯 Reset View</button>
+    </div>
+  </header>
+
+  <div class="main-container">
+    <div class="sidebar">
+      
+      <!-- Primary Function f(x) -->
+      <div class="card">
+        <div class="card-title">
+          <span>Primary Curve</span>
+          <div class="dot" style="background: var(--accent);"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-badge">f(x) =</div>
+          <input type="text" id="fnInput1" value="sin(a * x) * cos(b * x)">
+        </div>
+        <div id="errorMsg1" style="font-size: 0.75rem; color: #ef4444; display: none;"></div>
+      </div>
+
+      <!-- Secondary Curve g(x) -->
+      <div class="card">
+        <div class="card-title">
+          <span>Secondary Curve (Optional)</span>
+          <div class="dot" style="background: var(--sec-curve);"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-badge" style="color: var(--sec-curve);">g(x) =</div>
+          <input type="text" id="fnInput2" value="0.5 * sin(x)">
+        </div>
+      </div>
+
+      <!-- Dynamic Param Sliders -->
+      <div class="card">
+        <div class="card-title">Dynamic Parameters</div>
+        
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Parameter <strong>a</strong> (Frequency / Scale)</span>
+            <span class="val" id="valA">2.00</span>
+          </div>
+          <input type="range" id="paramA" min="-10" max="10" step="0.05" value="2">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Parameter <strong>b</strong> (Modulation)</span>
+            <span class="val" id="valB">1.00</span>
+          </div>
+          <input type="range" id="paramB" min="-10" max="10" step="0.05" value="1">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Parameter <strong>c</strong> (Vertical Shift)</span>
+            <span class="val" id="valC">0.00</span>
+          </div>
+          <input type="range" id="paramC" min="-5" max="5" step="0.05" value="0">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Animation Flow (<strong>t</strong>)</span>
+            <span class="val" id="valT">0.00</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button id="btnPlay" class="btn" style="flex: 1;">▶ Play Time</button>
+            <button id="btnResetT" class="btn btn-secondary">Reset t</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div class="card">
+        <div class="card-title">Mathematical Presets</div>
+        <div class="preset-chips">
+          <div class="chip" data-f="sin(a * x) * cos(b * x)" data-a="2" data-b="1">Harmonic Beat</div>
+          <div class="chip" data-f="sin(x) / (x + 0.0001)" data-a="1" data-b="1">Sinc Function</div>
+          <div class="chip" data-f="exp(-0.2 * x^2) * cos(a * x + t)" data-a="4" data-b="1">Gaussian Wavepacket</div>
+          <div class="chip" data-f="x^3 - 3*x + c" data-a="1" data-b="1" data-c="0">Cubic Inflection</div>
+          <div class="chip" data-f="sin(x) + (1/3)*sin(3*x) + (1/5)*sin(5*x)" data-a="1" data-b="1">Fourier Square Approx</div>
+          <div class="chip" data-f="tan(x)" data-a="1" data-b="1">Tangent Poles</div>
+        </div>
+      </div>
+
+      <!-- Calculus / Tangent Analysis -->
+      <div class="card">
+        <div class="card-title">
+          <span>Tangent & Derivative Tracer</span>
+          <div class="dot" style="background: var(--tangent);"></div>
+        </div>
+        <div style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.4;">
+          Move your cursor over the plot to inspect instantaneous derivative slope <code>f'(x)</code>, normal vector, and coordinates.
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="dot" style="background: var(--accent);"></div> f(x)</div>
+        <div class="legend-item"><div class="dot" style="background: var(--sec-curve);"></div> g(x)</div>
+        <div class="legend-item"><div class="dot" style="background: var(--tangent);"></div> Tangent line</div>
+      </div>
+
+    </div>
+
+    <div class="canvas-container" id="canvasWrap">
+      <canvas id="graphCanvas"></canvas>
+      
+      <!-- Coordinate HUD -->
+      <div class="hud" id="hud">
+        <div class="hud-line"><span>Cursor (x):</span><span class="hud-val" id="hudX">0.000</span></div>
+        <div class="hud-line"><span>f(x):</span><span class="hud-val" id="hudY">0.000</span></div>
+        <div class="hud-line"><span>Slope f'(x):</span><span class="hud-val" id="hudSlope" style="color: var(--tangent);">0.000</span></div>
+        <div class="hud-line"><span>Scale:</span><span class="hud-val" id="hudScale">40 px/unit</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Canvas & Coordinate Math Engine ---
+    const canvas = document.getElementById('graphCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrap = document.getElementById('canvasWrap');
+
+    let scale = 50; // pixels per unit
+    let origin = { x: 0, y: 0 };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let mouseMathPos = { x: null, y: null };
+
+    // Parameters
+    let paramA = 2.0;
+    let paramB = 1.0;
+    let paramC = 0.0;
+    let timeVal = 0.0;
+    let isPlaying = false;
+
+    // Web Audio Synthesizer
+    let audioCtx = null;
+    let osc = null;
+    let gainNode = null;
+    let audioActive = false;
+
+    function resize() {
+      canvas.width = wrap.clientWidth * window.devicePixelRatio;
+      canvas.height = wrap.clientHeight * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      if (origin.x === 0 && origin.y === 0) {
+        origin.x = wrap.clientWidth / 2;
+        origin.y = wrap.clientHeight / 2;
+      }
+      render();
+    }
+    window.addEventListener('resize', resize);
+
+    // Coordinate conversions
+    function toScreenX(x) { return origin.x + x * scale; }
+    function toScreenY(y) { return origin.y - y * scale; }
+    function toMathX(px) { return (px - origin.x) / scale; }
+    function toMathY(py) { return (origin.y - py) / scale; }
+
+    // --- Expression Parser / Evaluator ---
+    function compileExpr(exprStr) {
+      if (!exprStr || !exprStr.trim()) return () => NaN;
+      let clean = exprStr
+        .replace(/\^/g, '**')
+        .replace(/\b(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|exp|log|sqrt|abs|floor|ceil|round)\b/g, 'Math.$1')
+        .replace(/\bpi\b/gi, 'Math.PI')
+        .replace(/\be\b/g, 'Math.E');
+
+      // Allow syntax like 3x -> 3*x
+      clean = clean.replace(/(\d+)\s*([a-zA-Z\(])/g, '$1*$2');
+
+      try {
+        const fn = new Function('x', 'a', 'b', 'c', 't', `with (Math) { return (${clean}); }`);
+        // Test run
+        fn(1, 1, 1, 0, 0);
+        return fn;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    let compiledF1 = compileExpr(document.getElementById('fnInput1').value);
+    let compiledF2 = compileExpr(document.getElementById('fnInput2').value);
+
+    // --- Grid & Axis Renderer ---
+    function drawGrid() {
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+
+      // Determine step grid based on zoom
+      let rawStep = 60 / scale;
+      let stepMagnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      let residual = rawStep / stepMagnitude;
+      let gridStep = stepMagnitude;
+      if (residual > 5) gridStep *= 5;
+      else if (residual > 2) gridStep *= 2;
+
+      ctx.strokeStyle = '#1b2438';
+      ctx.lineWidth = 1;
+      ctx.font = '10px monospace';
+      ctx.fillStyle = '#6b7280';
+
+      // Vertical grid lines
+      const minX = toMathX(0);
+      const maxX = toMathX(w);
+      const startX = Math.floor(minX / gridStep) * gridStep;
+      for (let x = startX; x <= maxX; x += gridStep) {
+        const sx = toScreenX(x);
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, h);
+        ctx.stroke();
+        if (Math.abs(x) > 0.0001) {
+          ctx.fillText(Number(x.toFixed(4)).toString(), sx + 3, origin.y + 12);
+        }
+      }
+
+      // Horizontal grid lines
+      const minY = toMathY(h);
+      const maxY = toMathY(0);
+      const startY = Math.floor(minY / gridStep) * gridStep;
+      for (let y = startY; y <= maxY; y += gridStep) {
+        const sy = toScreenY(y);
+        ctx.beginPath();
+        ctx.moveTo(0, sy);
+        ctx.lineTo(w, sy);
+        ctx.stroke();
+        if (Math.abs(y) > 0.0001) {
+          ctx.fillText(Number(y.toFixed(4)).toString(), origin.x + 4, sy - 3);
+        }
+      }
+
+      // Primary Axes
+      ctx.strokeStyle = '#4b5563';
+      ctx.lineWidth = 1.5;
+      // X axis
+      ctx.beginPath();
+      ctx.moveTo(0, origin.y);
+      ctx.lineTo(w, origin.y);
+      ctx.stroke();
+      // Y axis
+      ctx.beginPath();
+      ctx.moveTo(origin.x, 0);
+      ctx.lineTo(origin.x, h);
+      ctx.stroke();
+    }
+
+    // --- Curve Plotting ---
+    function drawCurve(fn, color, width = 2) {
+      if (!fn) return;
+      const w = wrap.clientWidth;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+
+      let started = false;
+      const stepPixels = 1; // 1-pixel resolution
+
+      for (let px = 0; px <= w; px += stepPixels) {
+        const x = toMathX(px);
+        let y;
+        try {
+          y = fn(x, paramA, paramB, paramC, timeVal);
+        } catch { y = NaN; }
+
+        if (isNaN(y) || !isFinite(y)) {
+          started = false;
+          continue;
+        }
+
+        const py = toScreenY(y);
+        // Clip runaway poles (e.g. tan(x))
+        if (py < -2000 || py > wrap.clientHeight + 2000) {
+          started = false;
+          continue;
+        }
+
+        if (!started) {
+          ctx.moveTo(px, py);
+          started = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      }
+      ctx.stroke();
+    }
+
+    // --- Tangent Slope & Derivative Inspector ---
+    function drawTangentTrace() {
+      if (mouseMathPos.x === null || !compiledF1) return;
+      const x0 = mouseMathPos.x;
+      let y0;
+      try {
+        y0 = compiledF1(x0, paramA, paramB, paramC, timeVal);
+      } catch { return; }
+
+      if (isNaN(y0) || !isFinite(y0)) return;
+
+      // Numerical differentiation (central difference)
+      const h = 0.0001;
+      let yPlus = compiledF1(x0 + h, paramA, paramB, paramC, timeVal);
+      let yMinus = compiledF1(x0 - h, paramA, paramB, paramC, timeVal);
+      let slope = (yPlus - yMinus) / (2 * h);
+
+      const px0 = toScreenX(x0);
+      const py0 = toScreenY(y0);
+
+      // Tangent segment
+      const span = 80; // px on each side
+      const dxMath = span / scale;
+      const p1x = toScreenX(x0 - dxMath);
+      const p1y = toScreenY(y0 - slope * dxMath);
+      const p2x = toScreenX(x0 + dxMath);
+      const p2y = toScreenY(y0 + slope * dxMath);
+
+      ctx.strokeStyle = '#ff007f';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(p1x, p1y);
+      ctx.lineTo(p2x, p2y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Point marker
+      ctx.fillStyle = '#ff007f';
+      ctx.beginPath();
+      ctx.arc(px0, py0, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Update HUD
+      document.getElementById('hudX').textContent = x0.toFixed(3);
+      document.getElementById('hudY').textContent = y0.toFixed(3);
+      document.getElementById('hudSlope').textContent = slope.toFixed(3);
+
+      // Update Audio Pitch if active
+      if (audioActive && osc) {
+        // Map y value or slope to audible frequency (100Hz - 1200Hz)
+        let basePitch = 220 + Math.abs(y0) * 80 + Math.abs(slope) * 20;
+        basePitch = Math.max(80, Math.min(2000, basePitch));
+        osc.frequency.setTargetAtTime(basePitch, audioCtx.currentTime, 0.05);
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, wrap.clientWidth, wrap.clientHeight);
+      drawGrid();
+      drawCurve(compiledF2, '#39ff14', 1.5);
+      drawCurve(compiledF1, '#00f0ff', 2.5);
+      drawTangentTrace();
+      document.getElementById('hudScale').textContent = `${Math.round(scale)} px/unit`;
+    }
+
+    // --- Animation Loop ---
+    let lastTime = performance.now();
+    function animate(now) {
+      if (isPlaying) {
+        let dt = (now - lastTime) / 1000;
+        timeVal += dt * 1.5;
+        document.getElementById('valT').textContent = timeVal.toFixed(2);
+        render();
+      }
+      lastTime = now;
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    // --- User Interactions (Pan & Zoom) ---
+    wrap.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragStart = { x: e.clientX - origin.x, y: e.clientY - origin.y };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const rect = wrap.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      if (mouseX >= 0 && mouseX <= wrap.clientWidth && mouseY >= 0 && mouseY <= wrap.clientHeight) {
+        mouseMathPos.x = toMathX(mouseX);
+        mouseMathPos.y = toMathY(mouseY);
+      } else {
+        mouseMathPos.x = null;
+        mouseMathPos.y = null;
+      }
+
+      if (isDragging) {
+        origin.x = e.clientX - dragStart.x;
+        origin.y = e.clientY - dragStart.y;
+      }
+      render();
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = wrap.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      const mathXBefore = toMathX(mouseX);
+      const mathYBefore = toMathY(mouseY);
+
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+      scale = Math.max(5, Math.min(2000, scale * zoomFactor));
+
+      origin.x = mouseX - mathXBefore * scale;
+      origin.y = mouseY + mathYBefore * scale;
+      render();
+    }, { passive: false });
+
+    // Touch Support for Mobile / Tablet
+    wrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragStart = { x: e.touches[0].clientX - origin.x, y: e.touches[0].clientY - origin.y };
+      }
+    });
+    wrap.addEventListener('touchmove', (e) => {
+      if (isDragging && e.touches.length === 1) {
+        origin.x = e.touches[0].clientX - dragStart.x;
+        origin.y = e.touches[0].clientY - dragStart.y;
+        render();
+      }
+    });
+    wrap.addEventListener('touchend', () => { isDragging = false; });
+
+    // --- Inputs & Controls ---
+    const fn1Input = document.getElementById('fnInput1');
+    const fn2Input = document.getElementById('fnInput2');
+    const err1 = document.getElementById('errorMsg1');
+
+    function updateF1() {
+      const parsed = compileExpr(fn1Input.value);
+      if (parsed) {
+        compiledF1 = parsed;
+        err1.style.display = 'none';
+      } else {
+        err1.textContent = 'Syntax error in expression';
+        err1.style.display = 'block';
+      }
+      render();
+    }
+    fn1Input.addEventListener('input', updateF1);
+    fn2Input.addEventListener('input', () => {
+      compiledF2 = compileExpr(fn2Input.value);
+      render();
+    });
+
+    // Sliders
+    ['paramA', 'paramB', 'paramC'].forEach(id => {
+      const el = document.getElementById(id);
+      const valEl = document.getElementById(id.replace('param', 'val'));
+      el.addEventListener('input', () => {
+        valEl.textContent = Number(el.value).toFixed(2);
+        if (id === 'paramA') paramA = parseFloat(el.value);
+        if (id === 'paramB') paramB = parseFloat(el.value);
+        if (id === 'paramC') paramC = parseFloat(el.value);
+        render();
+      });
+    });
+
+    // Play/Pause Time
+    const btnPlay = document.getElementById('btnPlay');
+    btnPlay.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      btnPlay.textContent = isPlaying ? '⏸ Pause Time' : '▶ Play Time';
+      btnPlay.classList.toggle('active', isPlaying);
+    });
+
+    document.getElementById('btnResetT').addEventListener('click', () => {
+      timeVal = 0.0;
+      document.getElementById('valT').textContent = '0.00';
+      render();
+    });
+
+    document.getElementById('btnResetView').addEventListener('click', () => {
+      scale = 50;
+      origin.x = wrap.clientWidth / 2;
+      origin.y = wrap.clientHeight / 2;
+      render();
+    });
+
+    // Presets Click
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        if (chip.dataset.f) fn1Input.value = chip.dataset.f;
+        if (chip.dataset.a) {
+          paramA = parseFloat(chip.dataset.a);
+          document.getElementById('paramA').value = paramA;
+          document.getElementById('valA').textContent = paramA.toFixed(2);
+        }
+        if (chip.dataset.b) {
+          paramB = parseFloat(chip.dataset.b);
+          document.getElementById('paramB').value = paramB;
+          document.getElementById('valB').textContent = paramB.toFixed(2);
+        }
+        if (chip.dataset.c) {
+          paramC = parseFloat(chip.dataset.c);
+          document.getElementById('paramC').value = paramC;
+          document.getElementById('valC').textContent = paramC.toFixed(2);
+        }
+        updateF1();
+      });
+    });
+
+    // Web Audio Synthesizer toggle
+    const btnSound = document.getElementById('btnSound');
+    btnSound.addEventListener('click', () => {
+      if (!audioActive) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        osc = audioCtx.createOscillator();
+        gainNode = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        osc.start();
+
+        audioActive = true;
+        btnSound.textContent = '🔊 Audio Synth (On)';
+        btnSound.classList.add('active');
+      } else {
+        if (osc) {
+          osc.stop();
+          osc.disconnect();
+        }
+        audioActive = false;
+        btnSound.textContent = '🔊 Audio Synth (Off)';
+        btnSound.classList.remove('active');
+      }
+    });
+
+    // Initial setup
+    resize();
+  </script>
+</body>
+</html>
