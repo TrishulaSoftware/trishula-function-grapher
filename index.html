@@ -264,7 +264,7 @@
         </div>
         <div class="input-row">
           <div class="input-badge">f(x) =</div>
-          <input type="text" id="fnInput1" value="sin(a * x) * cos(b * x)">
+          <input type="text" id="fnInput1" value="sin(a * x - t) * cos(b * x)">
         </div>
         <div id="errorMsg1" style="font-size: 0.75rem; color: #ef4444; display: none;"></div>
       </div>
@@ -316,7 +316,7 @@
           </div>
           <div style="display: flex; gap: 8px;">
             <button id="btnPlay" class="btn" style="flex: 1;">▶ Play Time</button>
-            <button id="btnResetT" class="btn btn-secondary">Reset t</button>
+            <button id="btnResetT" class="btn btn-secondary">Reset Time</button>
           </div>
         </div>
       </div>
@@ -325,7 +325,7 @@
       <div class="card">
         <div class="card-title">Mathematical Presets</div>
         <div class="preset-chips">
-          <div class="chip" data-f="sin(a * x) * cos(b * x)" data-a="2" data-b="1">Harmonic Beat</div>
+          <div class="chip" data-f="sin(a * x - t) * cos(b * x)" data-a="2" data-b="1">Harmonic Beat</div>
           <div class="chip" data-f="sin(x) / (x + 0.0001)" data-a="1" data-b="1">Sinc Function</div>
           <div class="chip" data-f="exp(-0.2 * x^2) * cos(a * x + t)" data-a="4" data-b="1">Gaussian Wavepacket</div>
           <div class="chip" data-f="x^3 - 3*x + c" data-a="1" data-b="1" data-c="0">Cubic Inflection</div>
